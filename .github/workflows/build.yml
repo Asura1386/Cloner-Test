@@ -13,6 +13,9 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
 
+    - name: List files
+      run: ls -la
+
     - name: Set up JDK 17
       uses: actions/setup-java@v4
       with:
@@ -22,24 +25,32 @@ jobs:
     - name: Setup Android SDK
       uses: android-actions/setup-android@v3
 
-    - name: Download and extract project ZIP
+    - name: Extract ZIP
       run: |
-        if [ -f "cloner-test.zip" ]; then
-          unzip -o cloner-test.zip -d project
-        else
-          echo "cloner-test.zip not found"
+        set -e
+        if [ ! -f "cloner-test.zip" ]; then
+          echo "ERROR: cloner-test.zip not found in root"
+          ls -la
           exit 1
         fi
+        mkdir -p project
+        unzip -o cloner-test.zip -d project
+        echo "=== Extracted files ==="
+        find project -type f | head -50
 
     - name: Build APK
       working-directory: project
       run: |
+        set -e
+        echo "Current dir: $(pwd)"
+        ls -la
         echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
-        chmod +x ./gradlew || true
         if [ -f "./gradlew" ]; then
-          ./gradlew assembleDebug --no-daemon
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
         else
-          gradle assembleDebug --no-daemon
+          echo "No gradlew, using system gradle"
+          gradle assembleDebug --no-daemon --stacktrace
         fi
 
     - name: Upload APK
